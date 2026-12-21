@@ -1,0 +1,289 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+import { PrimaryButton } from "../components/primary_button.slint";
+import { PillButton } from "../components/pill_button.slint";
+import { StatusBanner } from "../components/status_banner.slint";
+import { EmptyState } from "../components/empty_state.slint";
+import { LoadingState } from "../components/loading_state.slint";
+
+export struct InstanceCardItem {
+    id: string,
+    name: string,
+    minecraft-version: string,
+    loader: string,
+    java-version: string,
+    is-running: bool,
+}
+
+export component InstancesView inherits VerticalLayout {
+    in property <string> view-state: "ready"; // "ready" | "loading" | "empty" | "error"
+    in property <[InstanceCardItem]> instances: [];
+    in property <string> selected-instance-id: "";
+    in property <string> error-title: "";
+    in property <string> error-message: "";
+    in property <string> error-fix: "";
+    in property <string> status-notice: "";
+
+    callback create-clicked();
+    callback select-clicked(string);
+    callback duplicate-clicked(string);
+    callback delete-requested(string, string);
+    callback retry-clicked();
+
+    private property <int> keyboard-focus-idx: -1;
+    private property <int> last-trigger-idx: -1;
+
+    public function restore-focus() {
+        if (root.view-state == "ready" && root.instances.length > 0) {
+            if (root.last-trigger-idx >= 0 && root.last-trigger-idx < root.instances.length) {
+                root.keyboard-focus-idx = -1;
+                root.keyboard-focus-idx = root.last-trigger-idx;
+            } else {
+                root.keyboard-focus-idx = -1;
+                root.keyboard-focus-idx = 0;
+            }
+        } else {
+            create-btn.focus-button();
+        }
+    }
+
+    padding: Theme.space-lg;
+    spacing: Theme.space-md;
+
+    // Header
+    HorizontalLayout {
+        alignment: space-between;
+        spacing: Theme.space-md;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.space-xs;
+
+            Text {
+                text: I18n.instances-page-title;
+                color: Theme.text-primary;
+                font-size: Theme.text-title-lg;
+                font-weight: 700;
+            }
+
+            Text {
+                text: I18n.instances-page-subtitle;
+                color: Theme.text-secondary;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            create-btn := PrimaryButton {
+                text: I18n.instances-create-button;
+                clicked => {
+                    root.create-clicked();
+                }
+            }
+        }
+    }
+
+    if root.status-notice != "": StatusBanner {
+        kind: "info";
+        title: I18n.instances-page-title;
+        message: root.status-notice;
+        retryable: false;
+    }
+
+    if root.view-state == "loading": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        LoadingState {
+            title: I18n.states-loading-title;
+            message: I18n.states-loading-message;
+            progress: 0.45;
+        }
+    }
+
+    if root.view-state == "error": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        StatusBanner {
+            kind: "error";
+            title: root.error-title != "" ? root.error-title : I18n.states-error-title;
+            message: root.error-message;
+            fix-hint: root.error-fix;
+            retryable: true;
+            retry-clicked => {
+                root.retry-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "empty": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        EmptyState {
+            title: I18n.instances-empty-title;
+            description: I18n.instances-empty-description;
+            cta-text: I18n.instances-empty-cta;
+            cta-clicked => {
+                root.create-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "ready": ScrollView {
+        vertical-stretch: 1;
+
+        VerticalLayout {
+            spacing: Theme.space-sm;
+
+            for item[idx] in root.instances: Rectangle {
+                private property <bool> is-selected: item.id == root.selected-instance-id;
+                private property <bool> is-kbd-target: root.keyboard-focus-idx == idx;
+
+                changed is-kbd-target => {
+                    if (self.is-kbd-target) {
+                        card-focus.focus();
+                    }
+                }
+
+                border-radius: Theme.radius-card;
+                background: card-touch.has-hover ? Theme.bg-elevated : Theme.bg-glass-card;
+                border-width: card-focus.has-focus ? 2px : 1px;
+                border-color: card-focus.has-focus
+                    ? Theme.accent-focus
+                    : (is-selected ? Theme.accent-primary : Theme.border-subtle);
+
+                card-focus := FocusScope {
+                    accessible-role: button;
+                    accessible-label: item.name;
+
+                    key-pressed(event) => {
+                        if (event.text == Key.DownArrow) {
+                            if (idx + 1 < root.instances.length) {
+                                root.keyboard-focus-idx = idx + 1;
+                                root.select-clicked(root.instances[idx + 1].id);
+                            } else if (root.instances.length > 0) {
+                                root.keyboard-focus-idx = 0;
+                                root.select-clicked(root.instances[0].id);
+                            }
+                            return accept;
+                        }
+                        if (event.text == Key.UpArrow) {
+                            if (idx > 0) {
+                                root.keyboard-focus-idx = idx - 1;
+                                root.select-clicked(root.instances[idx - 1].id);
+                            } else if (root.instances.length > 0) {
+                                root.keyboard-focus-idx = root.instances.length - 1;
+                                root.select-clicked(root.instances[root.instances.length - 1].id);
+                            }
+                            return accept;
+                        }
+                        if (event.text == Key.Return || event.text == " ") {
+                            root.keyboard-focus-idx = idx;
+                            root.select-clicked(item.id);
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+
+                card-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.keyboard-focus-idx = idx;
+                        card-focus.focus();
+                        root.select-clicked(item.id);
+                    }
+                }
+
+                HorizontalLayout {
+                    padding: Theme.space-md;
+                    spacing: Theme.space-md;
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-xs;
+                        alignment: center;
+
+                        HorizontalLayout {
+                            spacing: Theme.space-sm;
+                            alignment: start;
+
+                            Text {
+                                text: item.name;
+                                color: Theme.text-primary;
+                                font-size: Theme.text-title-md;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+
+                            if item.is-running: Rectangle {
+                                height: 22px;
+                                border-radius: 11px;
+                                background: Theme.status-success-soft;
+                                border-width: 1px;
+                                border-color: Theme.status-success;
+
+                                HorizontalLayout {
+                                    padding-left: Theme.space-sm;
+                                    padding-right: Theme.space-sm;
+
+                                    Text {
+                                        text: I18n.instances-running-badge;
+                                        color: Theme.status-success;
+                                        font-size: 11px;
+                                        font-weight: 700;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: I18n.home-minecraft-version-label + ": " + item.minecraft-version
+                                + "  •  " + I18n.home-loader-label + ": " + item.loader
+                                + "  •  " + item.java-version;
+                            color: Theme.text-secondary;
+                            font-size: Theme.text-caption;
+                            overflow: elide;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-sm;
+                        alignment: end;
+
+                        VerticalLayout {
+                            alignment: center;
+                            PillButton {
+                                text: I18n.instances-duplicate-button;
+                                variant: "secondary";
+                                clicked => {
+                                    root.duplicate-clicked(item.id);
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            PillButton {
+                                text: I18n.instances-delete-button;
+                                variant: "danger";
+                                enabled: !item.is-running;
+                                clicked => {
+                                    root.last-trigger-idx = idx;
+                                    root.delete-requested(item.id, item.name);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

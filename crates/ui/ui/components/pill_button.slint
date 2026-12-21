@@ -1,0 +1,86 @@
+import { Theme } from "../tokens.slint";
+
+export component PillButton inherits Rectangle {
+    in property <string> text;
+    in property <string> variant: "secondary"; // "secondary" | "danger"
+    in property <bool> enabled: true;
+    out property <bool> has-button-focus: focus-scope.has-focus;
+
+    callback clicked();
+
+    public function focus-button() {
+        focus-scope.focus();
+    }
+
+    private property <bool> is-danger: root.variant == "danger";
+
+    height: 44px;
+    min-width: 96px;
+    border-radius: self.height / 2;
+    border-width: focus-scope.has-focus ? 2px : 1px;
+    border-color: focus-scope.has-focus
+        ? Theme.accent-focus
+        : (!root.enabled
+            ? Theme.border-subtle
+            : (root.is-danger ? Theme.status-danger : Theme.border-strong));
+
+    background: !root.enabled
+        ? Theme.bg-surface
+        : (root.is-danger
+            ? (touch.pressed
+                ? Theme.status-danger-pressed
+                : (touch.has-hover ? Theme.status-danger-hover : Theme.status-danger-soft))
+            : (touch.pressed
+                ? Theme.bg-surface
+                : (touch.has-hover ? Theme.bg-elevated : Theme.bg-glass-card)));
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+
+    focus-scope := FocusScope {
+        enabled: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                if (root.enabled) {
+                    root.clicked();
+                    return accept;
+                }
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-md;
+        padding-right: Theme.space-md;
+        padding-top: Theme.space-sm;
+        padding-bottom: Theme.space-sm;
+        alignment: center;
+
+        Text {
+            text: root.text;
+            color: !root.enabled
+                ? Theme.text-muted
+                : (root.is-danger && (touch.has-hover || touch.pressed)
+                    ? Theme.text-on-accent
+                    : (root.is-danger ? Theme.status-danger : Theme.text-primary));
+            font-size: Theme.text-body;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

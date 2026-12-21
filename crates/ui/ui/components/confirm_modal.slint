@@ -1,0 +1,119 @@
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+import { PillButton } from "pill_button.slint";
+
+export component ConfirmModal inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> title;
+    in property <string> message;
+
+    callback confirmed();
+    callback cancelled();
+    callback closed();
+
+    visible: root.open;
+
+    changed open => {
+        if (self.open) {
+            cancel-btn.focus-button();
+        } else {
+            root.closed();
+        }
+    }
+
+    if root.open: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Theme.bg-modal-backdrop;
+
+        // Absorb pointer clicks outside the dialog card
+        TouchArea {
+            clicked => {
+                root.cancelled();
+            }
+        }
+    }
+
+    modal-focus := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.open;
+
+        key-pressed(event) => {
+            if (!root.open) {
+                return reject;
+            }
+            if (event.text == Key.Escape) {
+                root.cancelled();
+                return accept;
+            }
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                if (cancel-btn.has-button-focus) {
+                    confirm-btn.focus-button();
+                } else {
+                    cancel-btn.focus-button();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            visible: root.open;
+            width: Math.min(440px, parent.width - 48px);
+            height: modal-content.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-dock;
+            background: Theme.bg-elevated;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            // Prevent clicks inside card from bubbling to backdrop
+            TouchArea {}
+
+            modal-content := VerticalLayout {
+                padding: Theme.space-lg;
+                spacing: Theme.space-md;
+
+                Text {
+                    text: root.title;
+                    color: Theme.text-primary;
+                    font-size: Theme.text-title-md;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.message;
+                    color: Theme.text-secondary;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: Theme.space-sm;
+
+                    cancel-btn := PillButton {
+                        text: I18n.common-cancel;
+                        variant: "secondary";
+                        enabled: root.open;
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+
+                    confirm-btn := PillButton {
+                        text: I18n.common-confirm-delete;
+                        variant: "danger";
+                        enabled: root.open;
+                        clicked => {
+                            root.confirmed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

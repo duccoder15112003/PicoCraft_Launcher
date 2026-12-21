@@ -1,0 +1,355 @@
+import { Theme } from "tokens.slint";
+import { I18n } from "i18n.slint";
+import { SidebarNav } from "components/sidebar_nav.slint";
+import { ConfirmModal } from "components/confirm_modal.slint";
+import { HomeView } from "views/home_view.slint";
+import { InstancesView, InstanceCardItem } from "views/instances_view.slint";
+import { ModsView, ModCardItem } from "views/mods_view.slint";
+import { SettingsView } from "views/settings_view.slint";
+
+export { Theme, I18n, InstanceCardItem, ModCardItem }
+
+export component AppWindow inherits Window {
+    title: "PicoCraft Launcher v0.1.0";
+    icon: @image-url("../../../assets/images/logo_mark.png");
+    min-width: 900px;
+    min-height: 580px;
+    preferred-width: 1040px;
+    preferred-height: 640px;
+    background: Theme.bg-canvas;
+
+    // Global navigation & account
+    in-out property <int> active-tab: 0;
+    in property <string> app-version: "v0.1.0";
+    in property <string> locale-badge: "vi-VN";
+    in property <string> account-name: "";
+    in property <string> account-subtitle: "";
+    in property <bool> account-verified: false;
+
+    // Home view state
+    in property <string> home-view-state: "ready";
+    in property <string> home-status-pill: "";
+    in property <string> home-active-instance-name: "";
+    in property <string> home-active-instance-meta: "";
+    in property <string> home-ram-summary: "-Xms512M -Xmx2560M";
+    in property <string> home-shortcut-summary: "Tab • ↑↓ • Enter";
+    in property <string> home-launch-note: "";
+    in property <bool> home-is-preparing: false;
+    in property <string> home-error-title: "";
+    in property <string> home-error-message: "";
+    in property <string> home-error-fix: "";
+    in property <bool> home-error-retryable: true;
+
+    // Instances view state
+    in property <string> instances-view-state: "ready";
+    in property <[InstanceCardItem]> instances: [];
+    in-out property <string> selected-instance-id: "";
+    in property <string> instances-error-title: "";
+    in property <string> instances-error-message: "";
+    in property <string> instances-error-fix: "";
+    in property <string> instances-notice: "";
+
+    // Mods view state
+    in property <string> mods-view-state: "empty";
+    in-out property <string> mods-search-query: "";
+    in property <[ModCardItem]> mods: [];
+    in property <string> mods-error-title: "";
+    in property <string> mods-error-message: "";
+    in property <string> mods-error-fix: "";
+
+    // Settings view state
+    in property <string> settings-view-state: "ready";
+    in-out property <string> settings-language: "vi";
+    in-out property <string> settings-azure-client-id: "";
+    in-out property <string> settings-jvm-min-mb: "512";
+    in-out property <string> settings-jvm-max-mb: "2560";
+    in property <string> settings-jvm-extra-args: "";
+    in-out property <string> settings-instances-dir: "";
+    in-out property <string> settings-max-concurrent-downloads: "4";
+    in property <bool> settings-is-saving: false;
+    in property <bool> settings-save-succeeded: false;
+    in property <string> settings-error-title: "";
+    in property <string> settings-error-message: "";
+    in property <string> settings-error-fix: "";
+
+    // Confirm modal state
+    in property <bool> confirm-modal-open: false;
+    in property <string> confirm-modal-title: "";
+    in property <string> confirm-modal-message: "";
+
+    // Callbacks handled in Rust AppController
+    callback tab-selected(int);
+    callback account-clicked();
+    callback play-clicked();
+    callback home-retry-clicked();
+    callback create-instance-clicked();
+    callback select-instance-clicked(string);
+    callback duplicate-instance-clicked(string);
+    callback request-delete-instance(string, string);
+    callback instances-retry-clicked();
+    callback confirm-delete-accepted();
+    callback confirm-delete-cancelled();
+    callback search-mods-clicked(string);
+    callback clear-mod-filters-clicked();
+    callback install-mod-clicked(string);
+    callback mods-retry-clicked();
+    callback save-settings-clicked();
+    callback settings-retry-clicked();
+
+    HorizontalLayout {
+        spacing: 0px;
+
+        SidebarNav {
+            active-tab: root.active-tab;
+            app-version: root.app-version;
+            account-name: root.account-name;
+            account-subtitle: root.account-subtitle;
+            account-verified: root.account-verified;
+            tab-selected(idx) => {
+                root.active-tab = idx;
+                root.tab-selected(idx);
+            }
+            account-clicked => {
+                root.account-clicked();
+            }
+        }
+
+        // Main content canvas with voxel backdrop + dark scrim + persistent legal footer
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            background: Theme.bg-canvas;
+
+            Image {
+                source: @image-url("../../../assets/images/hero_bg.png");
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+                opacity: 0.92;
+            }
+
+            // Dark translucent gradient scrim for WCAG AA text readability
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                background: @linear-gradient(180deg, Theme.bg-scrim-top 0%, #121519A6 55%, Theme.bg-scrim-bottom 100%);
+            }
+
+            VerticalLayout {
+                width: parent.width;
+                height: parent.height;
+                spacing: 0px;
+
+                // Tab content stack with smooth 180ms ease-out transition (zero idle timers)
+                Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
+
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        x: 0px;
+                        y: root.active-tab == 0 ? 0px : 10px;
+                        opacity: root.active-tab == 0 ? 1.0 : 0.0;
+                        visible: self.opacity > 0.01;
+
+                        animate opacity { duration: 180ms; easing: ease-out; }
+                        animate y { duration: 180ms; easing: ease-out; }
+
+                        HomeView {
+                            width: parent.width;
+                            height: parent.height;
+                            view-state: root.home-view-state;
+                            status-pill-text: root.home-status-pill;
+                            active-instance-name: root.home-active-instance-name;
+                            active-instance-meta: root.home-active-instance-meta;
+                            ram-summary: root.home-ram-summary;
+                            shortcut-summary: root.home-shortcut-summary;
+                            launch-note: root.home-launch-note;
+                            is-preparing: root.home-is-preparing;
+                            error-title: root.home-error-title;
+                            error-message: root.home-error-message;
+                            error-fix: root.home-error-fix;
+                            error-retryable: root.home-error-retryable;
+                            play-clicked => {
+                                root.play-clicked();
+                            }
+                            retry-clicked => {
+                                root.home-retry-clicked();
+                            }
+                            create-instance-clicked => {
+                                root.create-instance-clicked();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        x: 0px;
+                        y: root.active-tab == 1 ? 0px : 10px;
+                        opacity: root.active-tab == 1 ? 1.0 : 0.0;
+                        visible: self.opacity > 0.01;
+
+                        animate opacity { duration: 180ms; easing: ease-out; }
+                        animate y { duration: 180ms; easing: ease-out; }
+
+                        instances-view := InstancesView {
+                            width: parent.width;
+                            height: parent.height;
+                            view-state: root.instances-view-state;
+                            instances: root.instances;
+                            selected-instance-id: root.selected-instance-id;
+                            error-title: root.instances-error-title;
+                            error-message: root.instances-error-message;
+                            error-fix: root.instances-error-fix;
+                            status-notice: root.instances-notice;
+                            create-clicked => {
+                                root.create-instance-clicked();
+                            }
+                            select-clicked(id) => {
+                                root.selected-instance-id = id;
+                                root.select-instance-clicked(id);
+                            }
+                            duplicate-clicked(id) => {
+                                root.duplicate-instance-clicked(id);
+                            }
+                            delete-requested(id, name) => {
+                                root.request-delete-instance(id, name);
+                            }
+                            retry-clicked => {
+                                root.instances-retry-clicked();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        x: 0px;
+                        y: root.active-tab == 2 ? 0px : 10px;
+                        opacity: root.active-tab == 2 ? 1.0 : 0.0;
+                        visible: self.opacity > 0.01;
+
+                        animate opacity { duration: 180ms; easing: ease-out; }
+                        animate y { duration: 180ms; easing: ease-out; }
+
+                        ModsView {
+                            width: parent.width;
+                            height: parent.height;
+                            view-state: root.mods-view-state;
+                            search-query <=> root.mods-search-query;
+                            mods: root.mods;
+                            error-title: root.mods-error-title;
+                            error-message: root.mods-error-message;
+                            error-fix: root.mods-error-fix;
+                            search-clicked(q) => {
+                                root.search-mods-clicked(q);
+                            }
+                            clear-filters-clicked => {
+                                root.clear-mod-filters-clicked();
+                            }
+                            install-clicked(id) => {
+                                root.install-mod-clicked(id);
+                            }
+                            retry-clicked => {
+                                root.mods-retry-clicked();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        x: 0px;
+                        y: root.active-tab == 3 ? 0px : 10px;
+                        opacity: root.active-tab == 3 ? 1.0 : 0.0;
+                        visible: self.opacity > 0.01;
+
+                        animate opacity { duration: 180ms; easing: ease-out; }
+                        animate y { duration: 180ms; easing: ease-out; }
+
+                        SettingsView {
+                            width: parent.width;
+                            height: parent.height;
+                            view-state: root.settings-view-state;
+                            language <=> root.settings-language;
+                            azure-client-id <=> root.settings-azure-client-id;
+                            jvm-min-mb <=> root.settings-jvm-min-mb;
+                            jvm-max-mb <=> root.settings-jvm-max-mb;
+                            jvm-extra-args: root.settings-jvm-extra-args;
+                            instances-dir <=> root.settings-instances-dir;
+                            max-concurrent-downloads <=> root.settings-max-concurrent-downloads;
+                            is-saving: root.settings-is-saving;
+                            save-succeeded: root.settings-save-succeeded;
+                            error-title: root.settings-error-title;
+                            error-message: root.settings-error-message;
+                            error-fix: root.settings-error-fix;
+                            save-clicked => {
+                                root.save-settings-clicked();
+                            }
+                            retry-clicked => {
+                                root.settings-retry-clicked();
+                            }
+                        }
+                    }
+                }
+
+                // Persistent legal footer
+                Rectangle {
+                    height: 32px;
+                    background: #0F1216CC;
+                    border-width: 0px;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: 1px;
+                        background: Theme.border-subtle;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: Theme.space-lg;
+                        padding-right: Theme.space-lg;
+                        alignment: space-between;
+
+                        Text {
+                            text: I18n.legal-non-affiliation;
+                            color: Theme.text-muted;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: root.locale-badge;
+                            color: Theme.text-muted;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ConfirmModal {
+        width: parent.width;
+        height: parent.height;
+        open: root.confirm-modal-open;
+        title: root.confirm-modal-title;
+        message: root.confirm-modal-message;
+        confirmed => {
+            root.confirm-delete-accepted();
+        }
+        cancelled => {
+            root.confirm-delete-cancelled();
+        }
+        closed => {
+            if (root.active-tab == 1) {
+                instances-view.restore-focus();
+            }
+        }
+    }
+}

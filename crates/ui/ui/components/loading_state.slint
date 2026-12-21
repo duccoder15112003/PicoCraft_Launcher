@@ -1,0 +1,75 @@
+import { Theme } from "../tokens.slint";
+
+export component LoadingState inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <float> progress: 0.45; // 0.0..=1.0 deterministic fraction (zero idle timers)
+
+    border-radius: Theme.radius-card;
+    background: Theme.bg-glass-card;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    VerticalLayout {
+        padding: Theme.space-lg;
+        spacing: Theme.space-md;
+
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: Theme.space-sm;
+
+            Text {
+                text: root.title;
+                color: Theme.text-primary;
+                font-size: Theme.text-title-md;
+                font-weight: 700;
+            }
+
+            Rectangle {
+                height: 24px;
+                border-radius: 12px;
+                background: Theme.accent-primary-soft;
+                border-width: 1px;
+                border-color: Theme.accent-primary;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-sm;
+                    padding-right: Theme.space-sm;
+
+                    Text {
+                        text: Math.round(Math.clamp(root.progress, 0.0, 1.0) * 100) + "%";
+                        color: Theme.status-success;
+                        font-size: Theme.text-caption;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.message;
+            color: Theme.text-secondary;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        // Lightweight progress track without background timers
+        Rectangle {
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.bg-elevated;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                height: parent.height;
+                width: parent.width * Math.clamp(root.progress, 0.05, 1.0);
+                border-radius: 4px;
+                background: Theme.accent-primary;
+
+                animate width { duration: 180ms; easing: ease-out; }
+            }
+        }
+    }
+}

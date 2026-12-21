@@ -1,0 +1,373 @@
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+
+export component SidebarNav inherits Rectangle {
+    in property <int> active-tab: 0;
+    in property <string> app-version: "v0.1.0";
+    in property <string> account-name: "";
+    in property <string> account-subtitle: "";
+    in property <bool> account-verified: false;
+
+    callback tab-selected(int);
+    callback account-clicked();
+
+    width: 220px;
+    background: Theme.bg-sidebar;
+    border-width: 0px;
+
+    // Subtle right divider
+    Rectangle {
+        x: parent.width - 1px;
+        y: 0px;
+        width: 1px;
+        height: parent.height;
+        background: Theme.border-subtle;
+    }
+
+    VerticalLayout {
+        padding: Theme.space-md;
+        spacing: Theme.space-lg;
+
+        // Brand Header (original CC0 geometric voxel mark)
+        HorizontalLayout {
+            spacing: Theme.space-sm;
+            alignment: start;
+
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-elevated;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+
+                Image {
+                    source: @image-url("../../../../assets/images/logo_mark.png");
+                    width: 32px;
+                    height: 32px;
+                    x: 4px;
+                    y: 4px;
+                    image-fit: contain;
+                    accessible-role: image;
+                    accessible-label: I18n.common-app-name;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+
+                Text {
+                    text: I18n.common-app-name;
+                    color: Theme.text-primary;
+                    font-size: Theme.text-title-md;
+                    font-weight: 700;
+                }
+
+                Text {
+                    text: root.app-version;
+                    color: Theme.text-muted;
+                    font-size: Theme.text-caption;
+                }
+            }
+        }
+
+        // 4 Navigation Tabs with sliding emerald pill indicator
+        nav-container := Rectangle {
+            vertical-stretch: 0;
+            height: 200px;
+
+            // Sliding active pill background (180ms ease-out, zero idle timers)
+            Rectangle {
+                x: 0px;
+                y: root.active-tab * 52px;
+                width: parent.width;
+                height: 44px;
+                border-radius: Theme.radius-pill;
+                background: Theme.accent-primary-soft;
+                border-width: 1px;
+                border-color: Theme.accent-primary;
+
+                animate y { duration: 180ms; easing: ease-out; }
+
+                // Left active bar accent inside pill
+                Rectangle {
+                    x: 6px;
+                    y: 12px;
+                    width: 3px;
+                    height: 20px;
+                    border-radius: 2px;
+                    background: Theme.status-success;
+                }
+            }
+
+            tab-0 := FocusScope {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 44px;
+                accessible-role: tab;
+                accessible-label: I18n.nav-home;
+
+                key-pressed(event) => {
+                    if (event.text == Key.DownArrow) {
+                        tab-1.focus();
+                        root.tab-selected(1);
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        tab-3.focus();
+                        root.tab-selected(3);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.tab-selected(0);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            for item[idx] in [
+                { label: I18n.nav-home, badge: "1" },
+                { label: I18n.nav-instances, badge: "2" },
+                { label: I18n.nav-mods, badge: "3" },
+                { label: I18n.nav-settings, badge: "4" },
+            ]: Rectangle {
+                x: 0px;
+                y: idx * 52px;
+                width: parent.width;
+                height: 44px;
+                border-radius: Theme.radius-pill;
+
+                private property <bool> is-active: root.active-tab == idx;
+                private property <bool> is-focused:
+                    (idx == 0 && tab-0.has-focus)
+                    || (idx == 1 && tab-1.has-focus)
+                    || (idx == 2 && tab-2.has-focus)
+                    || (idx == 3 && tab-3.has-focus);
+
+                border-width: is-focused ? 2px : 0px;
+                border-color: Theme.accent-focus;
+                background: tab-touch.has-hover && !is-active ? #FFFFFF0D : transparent;
+
+                tab-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (idx == 0) { tab-0.focus(); }
+                        if (idx == 1) { tab-1.focus(); }
+                        if (idx == 2) { tab-2.focus(); }
+                        if (idx == 3) { tab-3.focus(); }
+                        root.tab-selected(idx);
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: Theme.space-sm;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-sm;
+                        alignment: start;
+
+                        Rectangle {
+                            width: 22px;
+                            height: 22px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 11px;
+                            background: is-active ? Theme.accent-primary : Theme.bg-elevated;
+
+                            Text {
+                                text: item.badge;
+                                color: is-active ? Theme.text-on-accent : Theme.text-secondary;
+                                font-size: Theme.text-caption;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: item.label;
+                            color: is-active ? Theme.text-primary : Theme.text-secondary;
+                            font-size: Theme.text-body;
+                            font-weight: is-active ? 700 : 500;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if is-active: Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 3px;
+                        background: Theme.status-success;
+                    }
+                }
+            }
+
+            tab-1 := FocusScope {
+                x: 0px;
+                y: 52px;
+                width: parent.width;
+                height: 44px;
+                accessible-role: tab;
+                accessible-label: I18n.nav-instances;
+
+                key-pressed(event) => {
+                    if (event.text == Key.DownArrow) {
+                        tab-2.focus();
+                        root.tab-selected(2);
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        tab-0.focus();
+                        root.tab-selected(0);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.tab-selected(1);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            tab-2 := FocusScope {
+                x: 0px;
+                y: 104px;
+                width: parent.width;
+                height: 44px;
+                accessible-role: tab;
+                accessible-label: I18n.nav-mods;
+
+                key-pressed(event) => {
+                    if (event.text == Key.DownArrow) {
+                        tab-3.focus();
+                        root.tab-selected(3);
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        tab-1.focus();
+                        root.tab-selected(1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.tab-selected(2);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            tab-3 := FocusScope {
+                x: 0px;
+                y: 156px;
+                width: parent.width;
+                height: 44px;
+                accessible-role: tab;
+                accessible-label: I18n.nav-settings;
+
+                key-pressed(event) => {
+                    if (event.text == Key.DownArrow) {
+                        tab-0.focus();
+                        root.tab-selected(0);
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        tab-2.focus();
+                        root.tab-selected(2);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.tab-selected(3);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+
+        // Flexible spacer
+        Rectangle {
+            vertical-stretch: 1;
+        }
+
+        // Compact Account Pill
+        Rectangle {
+            min-height: 56px;
+            border-radius: Theme.radius-card;
+            background: account-touch.has-hover ? Theme.bg-elevated : Theme.bg-surface;
+            border-width: account-focus.has-focus ? 2px : 1px;
+            border-color: account-focus.has-focus ? Theme.accent-focus : Theme.border-subtle;
+
+            account-focus := FocusScope {
+                accessible-role: button;
+                accessible-label: root.account-name != "" ? root.account-name : I18n.common-not-signed-in;
+
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.account-clicked();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            account-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    account-focus.focus();
+                    root.account-clicked();
+                }
+            }
+
+            HorizontalLayout {
+                padding: Theme.space-sm;
+                spacing: Theme.space-sm;
+
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 17px;
+                    background: root.account-verified ? Theme.accent-primary : Theme.bg-elevated;
+                    border-width: 1px;
+                    border-color: root.account-verified ? Theme.status-success : Theme.border-strong;
+
+                    Text {
+                        text: "PC";
+                        color: root.account-verified ? Theme.text-on-accent : Theme.text-secondary;
+                        font-size: Theme.text-caption;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: root.account-name != "" ? root.account-name : I18n.common-not-signed-in;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-caption;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+
+                    if root.account-subtitle != "": Text {
+                        text: root.account-subtitle;
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

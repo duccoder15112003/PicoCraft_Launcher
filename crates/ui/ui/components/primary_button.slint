@@ -1,0 +1,78 @@
+import { Theme } from "../tokens.slint";
+
+export component PrimaryButton inherits Rectangle {
+    in property <string> text;
+    in property <string> loading-text: "";
+    in property <bool> enabled: true;
+    in property <bool> loading: false;
+    in property <bool> large: false;
+
+    callback clicked();
+
+    public function focus-button() {
+        focus-scope.focus();
+    }
+
+    private property <bool> is-interactive: root.enabled && !root.loading;
+
+    height: root.large ? 52px : 44px;
+    min-width: root.large ? 164px : 120px;
+    border-radius: self.height / 2;
+    border-width: focus-scope.has-focus ? 2px : 1px;
+    border-color: focus-scope.has-focus
+        ? Theme.accent-focus
+        : (root.is-interactive ? #4AE16855 : Theme.border-subtle);
+
+    background: !root.is-interactive
+        ? Theme.bg-elevated
+        : (touch.pressed
+            ? Theme.accent-primary-pressed
+            : (touch.has-hover ? Theme.accent-primary-hover : Theme.accent-primary));
+
+    animate background { duration: 120ms; easing: ease-out; }
+
+    accessible-role: button;
+    accessible-label: root.loading && root.loading-text != "" ? root.loading-text : root.text;
+    accessible-enabled: root.is-interactive;
+
+    focus-scope := FocusScope {
+        enabled: root.is-interactive;
+
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                if (root.is-interactive) {
+                    root.clicked();
+                    return accept;
+                }
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.is-interactive;
+        mouse-cursor: root.is-interactive ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: root.large ? Theme.space-xl : Theme.space-lg;
+        padding-right: root.large ? Theme.space-xl : Theme.space-lg;
+        padding-top: Theme.space-sm;
+        padding-bottom: Theme.space-sm;
+        alignment: center;
+        spacing: Theme.space-sm;
+
+        Text {
+            text: root.loading && root.loading-text != "" ? root.loading-text : root.text;
+            color: root.is-interactive ? Theme.text-on-accent : Theme.text-muted;
+            font-size: root.large ? Theme.text-title-md : Theme.text-body;
+            font-weight: 700;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

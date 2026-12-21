@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/auth",
+    "crates/modrinth",
+    "crates/ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.85"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+all = { level = "warn", priority = -1 }
+
+[workspace.dependencies]
+thiserror = "2.0.21"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+url = "2.5.9"
+directories = "6.0.0"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["fmt", "env-filter"] }
+slint = { version = "1.19.1", default-features = false, features = ["compat-1-2", "std", "backend-winit", "renderer-software", "accessibility"] }
+slint-build = "1.19.1"
+
+picocraft_core = { path = "crates/core" }
+picocraft_auth = { path = "crates/auth" }
+picocraft_modrinth = { path = "crates/modrinth" }
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

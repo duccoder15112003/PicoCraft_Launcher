@@ -1,0 +1,24 @@
+[package]
+name = "picocraft_ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "picocraft"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+picocraft_core.workspace = true
+picocraft_auth.workspace = true
+picocraft_modrinth.workspace = true
+slint.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
