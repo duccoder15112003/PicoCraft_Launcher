@@ -1,0 +1,101 @@
+{
+  "nav": {
+    "home": "Trang chủ",
+    "instances": "Instance",
+    "mods": "Mod",
+    "settings": "Cài đặt"
+  },
+  "home": {
+    "page_title": "Trang chủ",
+    "hero_title": "Sẵn sàng khám phá thế giới khối",
+    "hero_subtitle": "Khởi chạy nhanh gọn, an toàn và tối ưu bộ nhớ cho trải nghiệm Minecraft mượt mà.",
+    "active_instance_label": "Instance đang chọn",
+    "no_active_instance": "Chưa chọn instance",
+    "minecraft_version_label": "Phiên bản",
+    "loader_label": "Bộ nạp mod",
+    "java_status_label": "Trạng thái Java",
+    "java_ready": "Sẵn sàng",
+    "java_auto_notice": "Tự động kiểm tra khi khởi chạy",
+    "account_status_label": "Tài khoản Microsoft",
+    "account_verified": "Đã xác minh bản quyền",
+    "account_unverified_hint": "Đăng nhập tài khoản Microsoft có bản quyền Minecraft Java để khởi chạy.",
+    "launch_status_ready": "Sẵn sàng khởi chạy",
+    "launch_status_preparing": "Đang chuẩn bị tài nguyên..."
+  },
+  "instances": {
+    "page_title": "Quản lý Instance",
+    "page_subtitle": "Tách biệt cấu hình, thế giới và mod cho từng phiên bản Minecraft.",
+    "create_button": "Tạo instance",
+    "duplicate_button": "Nhân bản",
+    "delete_button": "Xóa instance",
+    "empty_title": "Chưa có instance nào",
+    "empty_description": "Hãy tạo instance đầu tiên để chọn phiên bản Minecraft và bộ nạp mod bạn muốn chơi.",
+    "empty_cta": "Tạo instance đầu tiên",
+    "delete_confirm_title": "Xác nhận xóa instance",
+    "delete_confirm_message": "Thao tác này sẽ xóa thư mục instance và các tệp cấu hình bên trong. Không thể hoàn tác.",
+    "running_badge": "Đang chạy"
+  },
+  "mods": {
+    "page_title": "Thư viện Mod",
+    "page_subtitle": "Tìm kiếm và cài đặt mod từ Modrinth với kiểm tra hàm băm SHA-512.",
+    "search_placeholder": "Tìm mod theo tên hoặc tính năng...",
+    "search_button": "Tìm kiếm",
+    "clear_filters": "Xóa bộ lọc",
+    "install_button": "Cài đặt Mod",
+    "installed_badge": "Đã cài",
+    "empty_title": "Không tìm thấy mod phù hợp",
+    "empty_description": "Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc phiên bản để xem thêm kết quả.",
+    "empty_cta": "Xóa bộ lọc",
+    "stage_notice": "Tích hợp Modrinth đầy đủ sẽ được kích hoạt ở Giai đoạn 6."
+  },
+  "settings": {
+    "page_title": "Cài đặt",
+    "page_subtitle": "Tùy chỉnh RAM JVM, Azure Client ID, thư mục lưu trữ và tốc độ tải.",
+    "language_label": "Ngôn ngữ giao diện",
+    "azure_client_id_label": "Azure Client ID (Microsoft Entra ID)",
+    "azure_client_id_placeholder": "Nhập Application (client) ID...",
+    "azure_client_id_hint": "Cần đăng ký ứng dụng Azure AD công khai và được Mojang phê duyệt API Minecraft trước khi đăng nhập.",
+    "azure_client_id_missing": "Chưa cấu hình Azure Client ID trong Cài đặt",
+    "jvm_min_mb_label": "RAM tối thiểu JVM (MB)",
+    "jvm_max_mb_label": "RAM tối đa JVM (MB)",
+    "jvm_extra_args_label": "Tham số JVM (G1GC)",
+    "instances_dir_label": "Thư mục lưu Instance",
+    "instances_dir_default": "Mặc định theo thư mục dữ liệu hệ thống",
+    "max_concurrent_downloads_label": "Số lượt tải song song tối đa (1–8)",
+    "save_button": "Lưu thay đổi",
+    "saved_message": "Đã lưu cấu hình thành công."
+  },
+  "states": {
+    "loading_title": "Đang tải dữ liệu",
+    "loading_message": "Vui lòng chờ trong giây lát...",
+    "empty_title": "Chưa có dữ liệu",
+    "empty_message": "Chưa có mục nào để hiển thị ở đây.",
+    "empty_action": "Tải lại",
+    "error_title": "Không thể hoàn tất thao tác",
+    "error_fix_label": "Cách khắc phục",
+    "error_config_message": "Tệp cấu hình có giá trị không hợp lệ.",
+    "error_config_fix": "Kiểm tra lại RAM tối thiểu (>= 256 MB, <= tối đa) và số lượt tải song song (1–8), sau đó nhấn Thử lại.",
+    "error_missing_azure_title": "Chưa thể đăng nhập Microsoft",
+    "error_missing_azure_message": "Chưa cấu hình Azure Client ID trong Cài đặt.",
+    "error_missing_azure_fix": "Mở tab Cài đặt, nhập Azure Client ID đã đăng ký và được Mojang phê duyệt, lưu thay đổi rồi thử lại.",
+    "retry_label": "Thử lại"
+  },
+  "common": {
+    "app_name": "PicoCraft",
+    "play": "Chơi",
+    "preparing": "Đang chuẩn bị...",
+    "cancel": "Hủy",
+    "confirm_delete": "Xác nhận xóa",
+    "save_changes": "Lưu thay đổi",
+    "retry": "Thử lại",
+    "ready": "Sẵn sàng",
+    "not_signed_in": "Chưa đăng nhập",
+    "sign_in_microsoft": "Đăng nhập Microsoft",
+    "create_instance": "Tạo instance",
+    "install_mod": "Cài đặt Mod",
+    "clear_filters": "Xóa bộ lọc"
+  },
+  "legal": {
+    "non_affiliation": "PicoCraft Launcher không liên kết với Mojang AB hay Microsoft Corporation."
+  }
+}

@@ -1,0 +1,104 @@
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+import { PillButton } from "pill_button.slint";
+
+export component StatusBanner inherits Rectangle {
+    in property <string> kind: "info"; // "info" | "warning" | "error" | "success"
+    in property <string> title;
+    in property <string> message;
+    in property <string> fix-hint: "";
+    in property <bool> retryable: false;
+
+    callback retry-clicked();
+
+    private property <color> accent-color: root.kind == "error"
+        ? Theme.status-danger
+        : (root.kind == "warning"
+            ? Theme.status-warning
+            : (root.kind == "success" ? Theme.status-success : Theme.status-info));
+
+    private property <color> soft-bg: root.kind == "error"
+        ? Theme.status-danger-soft
+        : (root.kind == "warning"
+            ? Theme.status-warning-soft
+            : (root.kind == "success" ? Theme.status-success-soft : Theme.status-info-soft));
+
+    private property <string> badge-glyph: root.kind == "error"
+        ? "!"
+        : (root.kind == "warning" ? "!" : (root.kind == "success" ? "+" : "i"));
+
+    border-radius: Theme.radius-card;
+    background: Theme.bg-glass-card;
+    border-width: 1px;
+    border-color: root.accent-color;
+
+    Rectangle {
+        border-radius: Theme.radius-card;
+        background: root.soft-bg;
+    }
+
+    HorizontalLayout {
+        padding: Theme.space-md;
+        spacing: Theme.space-md;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: Theme.space-sm;
+            horizontal-stretch: 1;
+
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                y: 2px;
+                border-radius: 14px;
+                background: root.accent-color;
+
+                Text {
+                    text: root.badge-glyph;
+                    color: Theme.bg-canvas;
+                    font-size: Theme.text-body;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.space-xs;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: root.title;
+                    color: Theme.text-primary;
+                    font-size: Theme.text-body;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.message;
+                    color: Theme.text-secondary;
+                    font-size: Theme.text-caption;
+                    wrap: word-wrap;
+                }
+
+                if root.fix-hint != "": Text {
+                    text: I18n.states-error-fix-label + ": " + root.fix-hint;
+                    color: Theme.text-primary;
+                    font-size: Theme.text-caption;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if root.retryable: VerticalLayout {
+            alignment: center;
+            PillButton {
+                text: I18n.states-retry-label;
+                clicked => {
+                    root.retry-clicked();
+                }
+            }
+        }
+    }
+}

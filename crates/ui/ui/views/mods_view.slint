@@ -1,0 +1,236 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+import { PrimaryButton } from "../components/primary_button.slint";
+import { PillButton } from "../components/pill_button.slint";
+import { StatusBanner } from "../components/status_banner.slint";
+import { EmptyState } from "../components/empty_state.slint";
+import { LoadingState } from "../components/loading_state.slint";
+
+export struct ModCardItem {
+    id: string,
+    title: string,
+    summary: string,
+    loader: string,
+    installed: bool,
+}
+
+export component ModsView inherits VerticalLayout {
+    in property <string> view-state: "empty"; // "ready" | "loading" | "empty" | "error"
+    in-out property <string> search-query: "";
+    in property <[ModCardItem]> mods: [];
+    in property <string> error-title: "";
+    in property <string> error-message: "";
+    in property <string> error-fix: "";
+
+    callback search-clicked(string);
+    callback clear-filters-clicked();
+    callback install-clicked(string);
+    callback retry-clicked();
+
+    padding: Theme.space-lg;
+    spacing: Theme.space-md;
+
+    VerticalLayout {
+        spacing: Theme.space-xs;
+
+        Text {
+            text: I18n.mods-page-title;
+            color: Theme.text-primary;
+            font-size: Theme.text-title-lg;
+            font-weight: 700;
+        }
+
+        Text {
+            text: I18n.mods-page-subtitle;
+            color: Theme.text-secondary;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+
+    StatusBanner {
+        kind: "info";
+        title: I18n.mods-page-title;
+        message: I18n.mods-stage-notice;
+        retryable: false;
+    }
+
+    // Search bar
+    HorizontalLayout {
+        spacing: Theme.space-sm;
+
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 44px;
+            border-radius: Theme.radius-pill;
+            background: Theme.bg-glass-card;
+            border-width: search-input.has-focus ? 2px : 1px;
+            border-color: search-input.has-focus ? Theme.accent-focus : Theme.border-subtle;
+
+            HorizontalLayout {
+                padding-left: Theme.space-md;
+                padding-right: Theme.space-md;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+
+                    if root.search-query == "": Text {
+                        text: I18n.mods-search-placeholder;
+                        color: Theme.text-muted;
+                        font-size: Theme.text-body;
+                        vertical-alignment: center;
+                    }
+
+                    search-input := TextInput {
+                        text <=> root.search-query;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-body;
+                        single-line: true;
+                        vertical-alignment: center;
+                        accessible-role: text-input;
+                        accessible-label: I18n.mods-search-placeholder;
+                        accepted => {
+                            root.search-clicked(root.search-query);
+                        }
+                    }
+                }
+            }
+        }
+
+        PrimaryButton {
+            text: I18n.mods-search-button;
+            clicked => {
+                root.search-clicked(root.search-query);
+            }
+        }
+
+        PillButton {
+            text: I18n.mods-clear-filters;
+            variant: "secondary";
+            clicked => {
+                root.search-query = "";
+                root.clear-filters-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "loading": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        LoadingState {
+            title: I18n.states-loading-title;
+            message: I18n.states-loading-message;
+            progress: 0.45;
+        }
+    }
+
+    if root.view-state == "error": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        StatusBanner {
+            kind: "error";
+            title: root.error-title != "" ? root.error-title : I18n.states-error-title;
+            message: root.error-message;
+            fix-hint: root.error-fix;
+            retryable: true;
+            retry-clicked => {
+                root.retry-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "empty": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        EmptyState {
+            title: I18n.mods-empty-title;
+            description: I18n.mods-empty-description;
+            cta-text: I18n.mods-empty-cta;
+            cta-clicked => {
+                root.search-query = "";
+                root.clear-filters-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "ready": ScrollView {
+        vertical-stretch: 1;
+
+        VerticalLayout {
+            spacing: Theme.space-sm;
+
+            for mod-item in root.mods: Rectangle {
+                border-radius: Theme.radius-card;
+                background: Theme.bg-glass-card;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+
+                HorizontalLayout {
+                    padding: Theme.space-md;
+                    spacing: Theme.space-md;
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-xs;
+
+                        HorizontalLayout {
+                            spacing: Theme.space-sm;
+                            alignment: start;
+
+                            Text {
+                                text: mod-item.title;
+                                color: Theme.text-primary;
+                                font-size: Theme.text-title-md;
+                                font-weight: 700;
+                            }
+
+                            Rectangle {
+                                height: 22px;
+                                border-radius: 11px;
+                                background: Theme.bg-elevated;
+                                border-width: 1px;
+                                border-color: Theme.border-subtle;
+
+                                HorizontalLayout {
+                                    padding-left: Theme.space-sm;
+                                    padding-right: Theme.space-sm;
+
+                                    Text {
+                                        text: mod-item.loader;
+                                        color: Theme.text-secondary;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: mod-item.summary;
+                            color: Theme.text-secondary;
+                            font-size: Theme.text-caption;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        PillButton {
+                            text: mod-item.installed ? I18n.mods-installed-badge : I18n.mods-install-button;
+                            enabled: !mod-item.installed;
+                            clicked => {
+                                root.install-clicked(mod-item.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

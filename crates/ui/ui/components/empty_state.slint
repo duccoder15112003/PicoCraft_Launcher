@@ -1,0 +1,71 @@
+import { Theme } from "../tokens.slint";
+import { PillButton } from "pill_button.slint";
+
+export component EmptyState inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    in property <string> cta-text: "";
+    in property <bool> show-cta: true;
+
+    callback cta-clicked();
+
+    border-radius: Theme.radius-card;
+    background: Theme.bg-glass-card;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    VerticalLayout {
+        padding: Theme.space-xl;
+        spacing: Theme.space-md;
+        alignment: center;
+
+        // Minimalist geometric cube vector icon (zero bitmap overhead)
+        Rectangle {
+            width: 48px;
+            height: 48px;
+            x: (parent.width - self.width) / 2;
+            border-radius: Theme.radius-md;
+            background: Theme.bg-elevated;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            Path {
+                width: 24px;
+                height: 24px;
+                x: 12px;
+                y: 12px;
+                stroke: Theme.accent-primary;
+                stroke-width: 2px;
+                fill: Theme.accent-primary-soft;
+                commands: "M 12 2 L 22 7 L 22 17 L 12 22 L 2 17 L 2 7 Z M 2 7 L 12 12 L 22 7 M 12 12 L 12 22";
+            }
+        }
+
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: Theme.text-title-md;
+            font-weight: 700;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: root.description;
+            color: Theme.text-secondary;
+            font-size: Theme.text-body;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        if root.show-cta && root.cta-text != "": HorizontalLayout {
+            alignment: center;
+            PillButton {
+                text: root.cta-text;
+                clicked => {
+                    root.cta-clicked();
+                }
+            }
+        }
+    }
+}

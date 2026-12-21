@@ -1,0 +1,315 @@
+import { Theme } from "../tokens.slint";
+import { I18n } from "../i18n.slint";
+import { PrimaryButton } from "../components/primary_button.slint";
+import { StatusBanner } from "../components/status_banner.slint";
+import { EmptyState } from "../components/empty_state.slint";
+import { LoadingState } from "../components/loading_state.slint";
+
+export component HomeView inherits VerticalLayout {
+    in property <string> view-state: "ready"; // "ready" | "loading" | "empty" | "error"
+    in property <string> status-pill-text: "";
+    in property <string> active-instance-name: "";
+    in property <string> active-instance-meta: "";
+    in property <string> ram-summary: "-Xms512M -Xmx2560M";
+    in property <string> shortcut-summary: "Tab • ↑↓ • Enter";
+    in property <string> launch-note: "";
+    in property <bool> is-preparing: false;
+    in property <string> error-title: "";
+    in property <string> error-message: "";
+    in property <string> error-fix: "";
+    in property <bool> error-retryable: true;
+
+    callback play-clicked();
+    callback retry-clicked();
+    callback create-instance-clicked();
+
+    padding: Theme.space-lg;
+    spacing: Theme.space-md;
+
+    // Top status bar
+    HorizontalLayout {
+        alignment: space-between;
+        spacing: Theme.space-sm;
+
+        Rectangle {
+            height: 30px;
+            border-radius: 15px;
+            background: Theme.bg-glass-card;
+            border-width: 1px;
+            border-color: Theme.border-glass;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: Theme.space-sm;
+
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 4px;
+                    background: root.view-state == "error"
+                        ? Theme.status-danger
+                        : (root.view-state == "loading" ? Theme.status-warning : Theme.status-success);
+                }
+
+                Text {
+                    text: root.status-pill-text != "" ? root.status-pill-text : I18n.common-ready;
+                    color: Theme.text-primary;
+                    font-size: Theme.text-caption;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 30px;
+            border-radius: 15px;
+            background: Theme.bg-glass-card;
+            border-width: 1px;
+            border-color: Theme.border-glass;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+
+                Text {
+                    text: root.ram-summary;
+                    color: Theme.text-secondary;
+                    font-size: Theme.text-caption;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    if root.view-state == "loading": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        LoadingState {
+            title: I18n.states-loading-title;
+            message: I18n.states-loading-message;
+            progress: 0.45;
+        }
+    }
+
+    if root.view-state == "error": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        StatusBanner {
+            kind: "error";
+            title: root.error-title != "" ? root.error-title : I18n.states-error-title;
+            message: root.error-message;
+            fix-hint: root.error-fix;
+            retryable: root.error-retryable;
+            retry-clicked => {
+                root.retry-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "empty": VerticalLayout {
+        vertical-stretch: 1;
+        alignment: center;
+
+        EmptyState {
+            title: I18n.instances-empty-title;
+            description: I18n.instances-empty-description;
+            cta-text: I18n.instances-empty-cta;
+            cta-clicked => {
+                root.create-instance-clicked();
+            }
+        }
+    }
+
+    if root.view-state == "ready": VerticalLayout {
+        vertical-stretch: 1;
+        spacing: Theme.space-md;
+
+        // Hero Glass Card
+        HorizontalLayout {
+            alignment: start;
+
+            Rectangle {
+                max-width: 560px;
+                border-radius: Theme.radius-card;
+                background: Theme.bg-glass-card;
+                border-width: 1px;
+                border-color: Theme.border-glass;
+
+                VerticalLayout {
+                    padding: Theme.space-lg;
+                    spacing: Theme.space-sm;
+
+                    Text {
+                        text: I18n.home-hero-title;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-hero;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: I18n.home-hero-subtitle;
+                        color: Theme.text-secondary;
+                        font-size: Theme.text-body;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Open space so voxel valley art breathes cleanly
+        Rectangle {
+            vertical-stretch: 1;
+        }
+
+        // 3 Quick-Meta Cards
+        HorizontalLayout {
+            spacing: Theme.space-sm;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-card;
+                background: Theme.bg-glass-card;
+                border-width: 1px;
+                border-color: Theme.border-glass;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: Theme.space-xs;
+
+                    Text {
+                        text: I18n.home-active-instance-label;
+                        color: Theme.text-secondary;
+                        font-size: Theme.text-caption;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: root.active-instance-name != "" ? root.active-instance-name : I18n.home-no-active-instance;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-body;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-card;
+                background: Theme.bg-glass-card;
+                border-width: 1px;
+                border-color: Theme.border-glass;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: Theme.space-xs;
+
+                    Text {
+                        text: I18n.settings-jvm-extra-args-label;
+                        color: Theme.text-secondary;
+                        font-size: Theme.text-caption;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: root.ram-summary;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-body;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-card;
+                background: Theme.bg-glass-card;
+                border-width: 1px;
+                border-color: Theme.border-glass;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: Theme.space-xs;
+
+                    Text {
+                        text: I18n.home-java-status-label;
+                        color: Theme.text-secondary;
+                        font-size: Theme.text-caption;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: I18n.home-java-ready + " • " + root.shortcut-summary;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-body;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Bottom Launch Dock with Large Pill Play CTA
+        Rectangle {
+            border-radius: Theme.radius-dock;
+            background: Theme.bg-glass-dock;
+            border-width: 1px;
+            border-color: Theme.border-glass;
+
+            HorizontalLayout {
+                padding: Theme.space-md;
+                spacing: Theme.space-md;
+                alignment: space-between;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: Theme.space-xs;
+
+                    Text {
+                        text: root.is-preparing ? I18n.home-launch-status-preparing : I18n.home-launch-status-ready;
+                        color: root.is-preparing ? Theme.status-warning : Theme.status-success;
+                        font-size: Theme.text-caption;
+                        font-weight: 700;
+                    }
+
+                    Text {
+                        text: root.active-instance-meta != "" ? root.active-instance-meta : I18n.home-no-active-instance;
+                        color: Theme.text-primary;
+                        font-size: Theme.text-title-md;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: root.launch-note != "" ? root.launch-note : I18n.home-java-auto-notice;
+                        color: Theme.text-secondary;
+                        font-size: Theme.text-caption;
+                        overflow: elide;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    PrimaryButton {
+                        text: I18n.common-play;
+                        loading-text: I18n.common-preparing;
+                        loading: root.is-preparing;
+                        large: true;
+                        clicked => {
+                            root.play-clicked();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
